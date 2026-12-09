@@ -1,6 +1,9 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent } from "react";
+import { useAdminForm } from "@/lib/hooks/useAdminForm";
+import { useAutoCloseMessage } from "@/lib/hooks/useAutoCloseMessage";
+import { LoadingSkeleton } from "@/components/loading-skeleton";
 
 type Service = {
   id: string;
@@ -27,31 +30,14 @@ const initialState: FormState = {
 };
 
 export function ServicesManager() {
-  const [services, setServices] = useState<Service[]>([]);
-  const [form, setForm] = useState<FormState>(initialState);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const { items: services, form, setForm, isLoading, error, setError, reload } =
+    useAdminForm<Service, FormState>({
+      endpoint: "/api/admin/services",
+      initialForm: initialState,
+    });
 
-  async function load() {
-    setIsLoading(true);
-    const response = await fetch("/api/admin/services");
-
-    if (!response.ok) {
-      setError("Failed to load services.");
-      setIsLoading(false);
-      return;
-    }
-
-    const json = await response.json();
-    setServices(json.data ?? []);
-    setIsLoading(false);
-  }
-
-  useEffect(() => {
-    // Initial data bootstrap for admin table.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    void load();
-  }, []);
+  // Auto-dismiss error messages
+  useAutoCloseMessage(error, () => setError(null), 5000);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -71,10 +57,11 @@ export function ServicesManager() {
     }
 
     setForm(initialState);
-    await load();
+    await reload();
   }
 
   async function onDelete(id: string) {
+    setError(null);
     const response = await fetch(`/api/admin/services/${id}`, {
       method: "DELETE",
     });
@@ -84,7 +71,7 @@ export function ServicesManager() {
       return;
     }
 
-    await load();
+    await reload();
   }
 
   return (
@@ -96,9 +83,11 @@ export function ServicesManager() {
           Title
           <input
             value={form.title}
-            onChange={(event) =>
-              setForm((prev) => ({ ...prev, title: event.target.value }))
-            }
+            onChange={(event) => {
+              setError(null);
+              setForm((prev) => ({ ...prev, title: event.target.value }));
+            }}
+            aria-label="Service Title"
             required
           />
         </label>
@@ -107,9 +96,11 @@ export function ServicesManager() {
           Pricing Model
           <input
             value={form.pricingModel}
-            onChange={(event) =>
-              setForm((prev) => ({ ...prev, pricingModel: event.target.value }))
-            }
+            onChange={(event) => {
+              setError(null);
+              setForm((prev) => ({ ...prev, pricingModel: event.target.value }));
+            }}
+            aria-label="Pricing Model"
             required
           />
         </label>
@@ -118,12 +109,14 @@ export function ServicesManager() {
           Availability
           <select
             value={form.availability}
-            onChange={(event) =>
+            onChange={(event) => {
+              setError(null);
               setForm((prev) => ({
                 ...prev,
                 availability: event.target.value as FormState["availability"],
-              }))
-            }
+              }));
+            }}
+            aria-label="Service Availability"
           >
             <option value="OPEN">OPEN</option>
             <option value="LIMITED">LIMITED</option>
@@ -137,12 +130,14 @@ export function ServicesManager() {
             type="number"
             min={0}
             value={form.displayOrder}
-            onChange={(event) =>
+            onChange={(event) => {
+              setError(null);
               setForm((prev) => ({
                 ...prev,
                 displayOrder: Number(event.target.value) || 0,
-              }))
-            }
+              }));
+            }}
+            aria-label="Display Order"
           />
         </label>
 
@@ -150,24 +145,30 @@ export function ServicesManager() {
           Description
           <textarea
             value={form.description}
-            onChange={(event) =>
-              setForm((prev) => ({ ...prev, description: event.target.value }))
-            }
+            onChange={(event) => {
+              setError(null);
+              setForm((prev) => ({ ...prev, description: event.target.value }));
+            }}
+            aria-label="Service Description"
             rows={4}
             required
           />
         </label>
 
-        <button type="submit" className="admin-button">
+        <button type="submit" className="admin-button" aria-label="Add new service">
           Add Service
         </button>
       </form>
 
-      {error ? <p className="admin-error">{error}</p> : null}
+      {error ? (
+        <p className="admin-error" role="alert" id="services-error">
+          {error}
+        </p>
+      ) : null}
 
-      {isLoading ? <p>Loading services...</p> : null}
+      {isLoading ? <LoadingSkeleton variant="row" count={3} /> : null}
 
-      {!isLoading ? (
+      {!isLoading && services.length > 0 ? (
         <div className="admin-table-wrap">
           <table className="admin-table">
             <thead>
@@ -189,6 +190,7 @@ export function ServicesManager() {
                       type="button"
                       className="admin-button admin-button-danger"
                       onClick={() => onDelete(service.id)}
+                      aria-label={`Delete ${service.title} service`}
                     >
                       Delete
                     </button>
@@ -198,6 +200,10 @@ export function ServicesManager() {
             </tbody>
           </table>
         </div>
+      ) : null}
+
+      {!isLoading && services.length === 0 ? (
+        <p className="admin-empty-state">No services yet. Create your first one above.</p>
       ) : null}
     </section>
   );

@@ -1,6 +1,9 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent } from "react";
+import { useAdminForm } from "@/lib/hooks/useAdminForm";
+import { useAutoCloseMessage } from "@/lib/hooks/useAutoCloseMessage";
+import { LoadingSkeleton } from "@/components/loading-skeleton";
 
 type Skill = {
   id: string;
@@ -9,37 +12,29 @@ type Skill = {
   level: number;
 };
 
+type SkillForm = {
+  name: string;
+  category: string;
+  level: number;
+  displayOrder: number;
+};
+
+const initialForm: SkillForm = {
+  name: "",
+  category: "AI/ML",
+  level: 80,
+  displayOrder: 0,
+};
+
 export function SkillsManager() {
-  const [skills, setSkills] = useState<Skill[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [form, setForm] = useState({
-    name: "",
-    category: "AI/ML",
-    level: 80,
-    displayOrder: 0,
-  });
+  const { items: skills, form, setForm, isLoading, error, setError, reload } =
+    useAdminForm<Skill, SkillForm>({
+      endpoint: "/api/admin/skills",
+      initialForm,
+    });
 
-  async function load() {
-    setIsLoading(true);
-    const response = await fetch("/api/admin/skills");
-
-    if (!response.ok) {
-      setError("Failed to load skills.");
-      setIsLoading(false);
-      return;
-    }
-
-    const json = await response.json();
-    setSkills(json.data ?? []);
-    setIsLoading(false);
-  }
-
-  useEffect(() => {
-    // Initial data bootstrap for admin table.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    void load();
-  }, []);
+  // Auto-dismiss error messages
+  useAutoCloseMessage(error, () => setError(null), 5000);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -58,16 +53,12 @@ export function SkillsManager() {
       return;
     }
 
-    setForm({
-      name: "",
-      category: form.category,
-      level: 80,
-      displayOrder: 0,
-    });
-    await load();
+    setForm(initialForm);
+    await reload();
   }
 
   async function onDelete(id: string) {
+    setError(null);
     const response = await fetch(`/api/admin/skills/${id}`, {
       method: "DELETE",
     });
@@ -77,7 +68,7 @@ export function SkillsManager() {
       return;
     }
 
-    await load();
+    await reload();
   }
 
   return (
@@ -89,9 +80,11 @@ export function SkillsManager() {
           Name
           <input
             value={form.name}
-            onChange={(event) =>
-              setForm((prev) => ({ ...prev, name: event.target.value }))
-            }
+            onChange={(event) => {
+              setError(null);
+              setForm((prev) => ({ ...prev, name: event.target.value }));
+            }}
+            aria-label="Skill Name"
             required
           />
         </label>
@@ -100,9 +93,11 @@ export function SkillsManager() {
           Category
           <input
             value={form.category}
-            onChange={(event) =>
-              setForm((prev) => ({ ...prev, category: event.target.value }))
-            }
+            onChange={(event) => {
+              setError(null);
+              setForm((prev) => ({ ...prev, category: event.target.value }));
+            }}
+            aria-label="Skill Category"
             required
           />
         </label>
@@ -114,12 +109,14 @@ export function SkillsManager() {
             min={0}
             max={100}
             value={form.level}
-            onChange={(event) =>
+            onChange={(event) => {
+              setError(null);
               setForm((prev) => ({
                 ...prev,
                 level: Number(event.target.value) || 0,
-              }))
-            }
+              }));
+            }}
+            aria-label="Skill Level"
             required
           />
         </label>
@@ -130,25 +127,31 @@ export function SkillsManager() {
             type="number"
             min={0}
             value={form.displayOrder}
-            onChange={(event) =>
+            onChange={(event) => {
+              setError(null);
               setForm((prev) => ({
                 ...prev,
                 displayOrder: Number(event.target.value) || 0,
-              }))
-            }
+              }));
+            }}
+            aria-label="Display Order"
           />
         </label>
 
-        <button type="submit" className="admin-button">
+        <button type="submit" className="admin-button" aria-label="Add new skill">
           Add Skill
         </button>
       </form>
 
-      {error ? <p className="admin-error">{error}</p> : null}
+      {error ? (
+        <p className="admin-error" role="alert" id="skills-error">
+          {error}
+        </p>
+      ) : null}
 
-      {isLoading ? <p>Loading skills...</p> : null}
+      {isLoading ? <LoadingSkeleton variant="row" count={3} /> : null}
 
-      {!isLoading ? (
+      {!isLoading && skills.length > 0 ? (
         <div className="admin-table-wrap">
           <table className="admin-table">
             <thead>
@@ -170,6 +173,7 @@ export function SkillsManager() {
                       type="button"
                       className="admin-button admin-button-danger"
                       onClick={() => onDelete(skill.id)}
+                      aria-label={`Delete ${skill.name} skill`}
                     >
                       Delete
                     </button>
@@ -179,6 +183,10 @@ export function SkillsManager() {
             </tbody>
           </table>
         </div>
+      ) : null}
+
+      {!isLoading && skills.length === 0 ? (
+        <p className="admin-empty-state">No skills yet. Create your first one above.</p>
       ) : null}
     </section>
   );

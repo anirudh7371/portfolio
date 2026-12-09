@@ -1,34 +1,27 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Manrope } from "next/font/google";
-import { AppProviders } from "@/components/providers/app-providers";
+import { GeistSans } from "geist/font/sans";
+import { GeistMono } from "geist/font/mono";
+import { LanguageProvider } from "@/components/site/language-provider";
 import "./globals.css";
-
-const manrope = Manrope({
-  variable: "--font-display",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
-});
-
-const inter = Inter({
-  variable: "--font-body",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-});
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 5,
-  userScalable: true,
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f6f7f9" },
+    { media: "(prefers-color-scheme: dark)", color: "#0b0d11" },
+  ],
 };
 
 export const metadata: Metadata = {
-  title: "Anirudh Sharma",
+  title: "Anirudh Sharma · Software Engineer & AI Systems Builder",
   description:
-    "Anirudh Sharma's portfolio featuring AI/ML internships, full-stack projects, and production-grade systems.",
+    "Portfolio of Anirudh Sharma: Software Engineer, AI Systems Builder, and Independent Freelance Developer with 7+ clients served across full-stack web platforms, LLM/RAG pipelines, scientific interfaces, and cloud migrations.",
   openGraph: {
-    title: "Anirudh Sharma | AI/ML Portfolio",
-    description: "A premium portfolio for AI/ML and full-stack engineering work.",
+    title: "Anirudh Sharma · Software Engineer & AI Systems Builder",
+    description:
+      "Production software, applied AI systems, and independent client builds across full-stack web, scientific interfaces, and cloud infrastructure.",
     type: "website",
   },
 };
@@ -39,9 +32,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${manrope.variable} ${inter.variable} h-full`}>
+    <html lang="en" className={`${GeistSans.variable} ${GeistMono.variable} h-full`}>
       <body className="min-h-full antialiased">
-        <AppProviders>{children}</AppProviders>
+        <noscript>
+          <style>{`.spl-screen{display:none}.fc-card .fc-peek{translate:none;scale:none;opacity:1}`}</style>
+        </noscript>
+        <LanguageProvider>{children}</LanguageProvider>
       </body>
     </html>
   );

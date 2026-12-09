@@ -28,6 +28,7 @@ lerna-debug.log*
 .env.development.local
 .env.test.local
 .env.production.local
+.env.prod
 
 # Prisma local SQLite files (safe to ignore even when using Postgres)
 prisma/*.db
@@ -45,3 +46,4 @@ next-env.d.ts
 # Misc
 .DS_Store
 *.pem
+.agents

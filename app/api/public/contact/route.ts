@@ -34,12 +34,26 @@ export async function POST(request: Request) {
       }
     }
 
-    await prisma.contactMessage.create({
-      data: {
+    let record: { name: string; email: string; subject: string; message: string };
+    if ("kind" in parsed.data) {
+      record = {
+        name: parsed.data.name,
+        email: "",
+        subject: "Callback request",
+        message: `Callback request. Phone: ${parsed.data.phone}`,
+      };
+    } else {
+      record = {
         name: parsed.data.name,
         email: parsed.data.email,
         subject: parsed.data.subject,
         message: parsed.data.message,
+      };
+    }
+
+    await prisma.contactMessage.create({
+      data: {
+        ...record,
         sourceIp: ip,
         userAgent,
       },
@@ -52,10 +66,7 @@ export async function POST(request: Request) {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          name: parsed.data.name,
-          email: parsed.data.email,
-          subject: parsed.data.subject,
-          message: parsed.data.message,
+          ...record,
           sourceIp: ip,
           userAgent,
           submittedAt: new Date().toISOString(),

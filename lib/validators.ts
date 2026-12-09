@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const contactInputSchema = z.object({
+const contactMessageInputSchema = z.object({
   name: z.string().min(2).max(100),
   email: z.string().email(),
   subject: z.string().min(3).max(160),
@@ -8,6 +8,16 @@ export const contactInputSchema = z.object({
   website: z.string().max(0).optional(),
   formStartedAt: z.number().int().positive().optional(),
 });
+
+export const callbackInputSchema = z.object({
+  kind: z.literal("callback"),
+  name: z.string().min(2).max(100),
+  phone: z.string().regex(/^[+]?[\d\s().-]{8,20}$/, "Invalid phone number"),
+  website: z.string().max(0).optional(),
+  formStartedAt: z.number().int().positive().optional(),
+});
+
+export const contactInputSchema = z.union([contactMessageInputSchema, callbackInputSchema]);
 
 export const skillInputSchema = z.object({
   name: z.string().min(1).max(80),

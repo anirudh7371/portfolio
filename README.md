@@ -12,7 +12,7 @@ Production-oriented portfolio platform with:
 - Tailwind CSS v4 + custom design tokens
 - PostgreSQL + Prisma ORM
 - NextAuth (credentials provider + role checks)
-- Zustand + TanStack Query
+- React state for the public chat widget
 - Vitest (unit tests)
 
 ## Current Coverage vs Plan
@@ -59,9 +59,14 @@ Required for local development:
 - `ADMIN_PASSWORD`
 
 Optional:
-- `GOOGLE_GENERATIVE_AI_API_KEY` (enables Gemini responses)
+- `GOOGLE_GENERATIVE_AI_API_KEY` or `GEMINI_API_KEY` (enables Gemini responses; store the real key only in `.env.local` or deployment secrets)
 - `CHAT_MODEL`
 - `CONTACT_WEBHOOK_URL` (outbound contact notifications)
+
+Chat knowledge:
+- `data/portfolio-knowledge.md` is the editable markdown knowledge base used for lightweight retrieval-augmented generation.
+- The assistant retrieves relevant sections from that file, combines them with structured portfolio data, and falls back to rule-based answers when no Gemini key is configured.
+- `POST /api/admin/rag/reindex` also indexes the markdown document into the `RagDocument`/`RagChunk` tables.
 
 ## Local Development
 

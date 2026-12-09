@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useAutoCloseMessage } from "@/lib/hooks/useAutoCloseMessage";
+import { LoadingSkeleton } from "@/components/loading-skeleton";
 
 type ContactMessage = {
   id: string;
@@ -24,8 +26,12 @@ export function MessagesManager() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  // Auto-dismiss error messages
+  useAutoCloseMessage(error, () => setError(null), 5000);
+
   async function load() {
     setIsLoading(true);
+    setError(null);
 
     const response = await fetch("/api/admin/contact-messages");
 
@@ -47,6 +53,7 @@ export function MessagesManager() {
   }, []);
 
   async function updateStatus(id: string, status: ContactMessage["status"]) {
+    setError(null);
     const response = await fetch("/api/admin/contact-messages", {
       method: "PATCH",
       headers: {
@@ -68,26 +75,32 @@ export function MessagesManager() {
       <h2>Contact Messages</h2>
       <p>Review inbound leads and track response workflow state.</p>
 
-      {error ? <p className="admin-error">{error}</p> : null}
-      {isLoading ? <p>Loading messages...</p> : null}
+      {error ? (
+        <p className="admin-error" role="alert" id="messages-error">
+          {error}
+        </p>
+      ) : null}
+      {isLoading ? <LoadingSkeleton variant="card" count={2} /> : null}
 
-      {!isLoading ? (
+      {!isLoading && messages.length > 0 ? (
         <div className="admin-message-list">
           {messages.map((item) => (
             <article key={item.id} className="admin-message-card">
-              <div className="admin-message-head">
+              <header className="admin-message-head">
                 <div>
                   <h3>{item.subject}</h3>
                   <p>
                     {item.name} | {item.email}
                   </p>
                 </div>
-                <span>{new Date(item.createdAt).toLocaleString()}</span>
-              </div>
+                <time dateTime={item.createdAt}>
+                  {new Date(item.createdAt).toLocaleString()}
+                </time>
+              </header>
 
               <p>{item.message}</p>
 
-              <div className="admin-message-actions">
+              <div className="admin-message-actions" role="group" aria-label="Message status options">
                 {statuses.map((status) => (
                   <button
                     key={status}
@@ -96,6 +109,8 @@ export function MessagesManager() {
                       status === item.status ? "" : "admin-button-ghost"
                     }`}
                     onClick={() => updateStatus(item.id, status)}
+                    aria-pressed={status === item.status}
+                    aria-label={`Mark message as ${status.toLowerCase()}`}
                   >
                     {status}
                   </button>
@@ -104,6 +119,10 @@ export function MessagesManager() {
             </article>
           ))}
         </div>
+      ) : null}
+
+      {!isLoading && messages.length === 0 ? (
+        <p className="admin-empty-state">No messages received yet.</p>
       ) : null}
     </section>
   );

@@ -1,6 +1,9 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
+import { useAdminForm } from "@/lib/hooks/useAdminForm";
+import { useAutoCloseMessage } from "@/lib/hooks/useAutoCloseMessage";
+import { LoadingSkeleton } from "@/components/loading-skeleton";
 
 type Skill = {
   id: string;
@@ -43,40 +46,34 @@ const initialState: ProjectFormState = {
 };
 
 export function ProjectsManager() {
-  const [projects, setProjects] = useState<AdminProject[]>([]);
+  const { items: projects, form, setForm, isLoading, error, setError, reload } =
+    useAdminForm<AdminProject, ProjectFormState>({
+      endpoint: "/api/admin/projects",
+      initialForm: initialState,
+    });
+
   const [skills, setSkills] = useState<Skill[]>([]);
-  const [form, setForm] = useState<ProjectFormState>(initialState);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoadingSkills, setIsLoadingSkills] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
-  async function load() {
-    setIsLoading(true);
-    setError(null);
+  // Auto-dismiss error messages
+  useAutoCloseMessage(error, () => setError(null), 5000);
 
-    const [projectsResponse, skillsResponse] = await Promise.all([
-      fetch("/api/admin/projects"),
-      fetch("/api/admin/skills"),
-    ]);
-
-    if (!projectsResponse.ok || !skillsResponse.ok) {
-      setError("Failed to load projects or skills.");
-      setIsLoading(false);
-      return;
+  // Load skills in addition to projects
+  useEffect(() => {
+    async function loadSkills() {
+      try {
+        const response = await fetch("/api/admin/skills");
+        if (response.ok) {
+          const json = await response.json();
+          setSkills(json.data ?? []);
+        }
+      } finally {
+        setIsLoadingSkills(false);
+      }
     }
 
-    const projectsJson = await projectsResponse.json();
-    const skillsJson = await skillsResponse.json();
-
-    setProjects(projectsJson.data ?? []);
-    setSkills(skillsJson.data ?? []);
-    setIsLoading(false);
-  }
-
-  useEffect(() => {
-    // Initial data bootstrap for admin table.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    void load();
+    void loadSkills();
   }, []);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -103,10 +100,11 @@ export function ProjectsManager() {
     }
 
     setForm(initialState);
-    await load();
+    await reload();
   }
 
   async function onDelete(id: string) {
+    setError(null);
     const response = await fetch(`/api/admin/projects/${id}`, {
       method: "DELETE",
     });
@@ -116,13 +114,14 @@ export function ProjectsManager() {
       return;
     }
 
-    await load();
+    await reload();
   }
 
   async function updateStatus(
     id: string,
     status: "DRAFT" | "PUBLISHED" | "ARCHIVED",
   ) {
+    setError(null);
     const response = await fetch(`/api/admin/projects/${id}`, {
       method: "PUT",
       headers: {
@@ -136,7 +135,7 @@ export function ProjectsManager() {
       return;
     }
 
-    await load();
+    await reload();
   }
 
   return (
@@ -149,9 +148,11 @@ export function ProjectsManager() {
           Title
           <input
             value={form.title}
-            onChange={(event) =>
-              setForm((prev) => ({ ...prev, title: event.target.value }))
-            }
+            onChange={(event) => {
+              setError(null);
+              setForm((prev) => ({ ...prev, title: event.target.value }));
+            }}
+            aria-label="Project Title"
             required
           />
         </label>
@@ -160,9 +161,11 @@ export function ProjectsManager() {
           Slug
           <input
             value={form.slug}
-            onChange={(event) =>
-              setForm((prev) => ({ ...prev, slug: event.target.value }))
-            }
+            onChange={(event) => {
+              setError(null);
+              setForm((prev) => ({ ...prev, slug: event.target.value }));
+            }}
+            aria-label="Project Slug"
             required
           />
         </label>
@@ -171,9 +174,11 @@ export function ProjectsManager() {
           GitHub URL
           <input
             value={form.githubUrl}
-            onChange={(event) =>
-              setForm((prev) => ({ ...prev, githubUrl: event.target.value }))
-            }
+            onChange={(event) => {
+              setError(null);
+              setForm((prev) => ({ ...prev, githubUrl: event.target.value }));
+            }}
+            aria-label="GitHub Repository URL"
             required
           />
         </label>
@@ -182,9 +187,11 @@ export function ProjectsManager() {
           Live URL (optional)
           <input
             value={form.liveUrl}
-            onChange={(event) =>
-              setForm((prev) => ({ ...prev, liveUrl: event.target.value }))
-            }
+            onChange={(event) => {
+              setError(null);
+              setForm((prev) => ({ ...prev, liveUrl: event.target.value }));
+            }}
+            aria-label="Live Project URL"
           />
         </label>
 
@@ -194,12 +201,14 @@ export function ProjectsManager() {
             type="number"
             min={0}
             value={form.displayOrder}
-            onChange={(event) =>
+            onChange={(event) => {
+              setError(null);
               setForm((prev) => ({
                 ...prev,
                 displayOrder: Number(event.target.value) || 0,
-              }))
-            }
+              }));
+            }}
+            aria-label="Display Order"
           />
         </label>
 
@@ -207,12 +216,14 @@ export function ProjectsManager() {
           Status
           <select
             value={form.status}
-            onChange={(event) =>
+            onChange={(event) => {
+              setError(null);
               setForm((prev) => ({
                 ...prev,
                 status: event.target.value as ProjectFormState["status"],
-              }))
-            }
+              }));
+            }}
+            aria-label="Project Status"
           >
             <option value="DRAFT">DRAFT</option>
             <option value="PUBLISHED">PUBLISHED</option>
@@ -224,9 +235,11 @@ export function ProjectsManager() {
           <input
             type="checkbox"
             checked={form.featured}
-            onChange={(event) =>
-              setForm((prev) => ({ ...prev, featured: event.target.checked }))
-            }
+            onChange={(event) => {
+              setError(null);
+              setForm((prev) => ({ ...prev, featured: event.target.checked }));
+            }}
+            aria-label="Mark as featured"
           />
           Featured
         </label>
@@ -235,9 +248,11 @@ export function ProjectsManager() {
           Summary
           <textarea
             value={form.summary}
-            onChange={(event) =>
-              setForm((prev) => ({ ...prev, summary: event.target.value }))
-            }
+            onChange={(event) => {
+              setError(null);
+              setForm((prev) => ({ ...prev, summary: event.target.value }));
+            }}
+            aria-label="Project Summary"
             rows={3}
             required
           />
@@ -247,9 +262,11 @@ export function ProjectsManager() {
           Description
           <textarea
             value={form.description}
-            onChange={(event) =>
-              setForm((prev) => ({ ...prev, description: event.target.value }))
-            }
+            onChange={(event) => {
+              setError(null);
+              setForm((prev) => ({ ...prev, description: event.target.value }));
+            }}
+            aria-label="Project Description"
             rows={4}
             required
           />
@@ -258,36 +275,51 @@ export function ProjectsManager() {
         <fieldset className="admin-col-span-2 admin-fieldset">
           <legend>Associated Skills</legend>
           <div className="admin-checkbox-grid">
-            {skills.map((skill) => (
-              <label key={skill.id}>
-                <input
-                  type="checkbox"
-                  checked={form.skillIds.includes(skill.id)}
-                  onChange={(event) => {
-                    setForm((prev) => ({
-                      ...prev,
-                      skillIds: event.target.checked
-                        ? [...prev.skillIds, skill.id]
-                        : prev.skillIds.filter((item) => item !== skill.id),
-                    }));
-                  }}
-                />
-                {skill.name}
-              </label>
-            ))}
+            {isLoadingSkills ? (
+              <p>Loading skills...</p>
+            ) : (
+              skills.map((skill) => (
+                <label key={skill.id}>
+                  <input
+                    type="checkbox"
+                    checked={form.skillIds.includes(skill.id)}
+                    onChange={(event) => {
+                      setError(null);
+                      setForm((prev) => ({
+                        ...prev,
+                        skillIds: event.target.checked
+                          ? [...prev.skillIds, skill.id]
+                          : prev.skillIds.filter((item) => item !== skill.id),
+                      }));
+                    }}
+                    aria-label={`Include ${skill.name} skill`}
+                  />
+                  {skill.name}
+                </label>
+              ))
+            )}
           </div>
         </fieldset>
 
-        <button className="admin-button" type="submit" disabled={isSubmitting}>
+        <button 
+          className="admin-button" 
+          type="submit" 
+          disabled={isSubmitting}
+          aria-label={isSubmitting ? "Saving project..." : "Create new project"}
+        >
           {isSubmitting ? "Saving..." : "Create Project"}
         </button>
       </form>
 
-      {error ? <p className="admin-error">{error}</p> : null}
+      {error ? (
+        <p className="admin-error" role="alert" id="projects-error">
+          {error}
+        </p>
+      ) : null}
 
-      {isLoading ? <p>Loading projects...</p> : null}
+      {isLoading ? <LoadingSkeleton variant="row" count={3} /> : null}
 
-      {!isLoading ? (
+      {!isLoading && projects.length > 0 ? (
         <div className="admin-table-wrap">
           <table className="admin-table">
             <thead>
@@ -313,6 +345,7 @@ export function ProjectsManager() {
                       type="button"
                       className="admin-button admin-button-ghost"
                       onClick={() => updateStatus(project.id, "PUBLISHED")}
+                      aria-label={`Publish ${project.title}`}
                     >
                       Publish
                     </button>
@@ -320,6 +353,7 @@ export function ProjectsManager() {
                       type="button"
                       className="admin-button admin-button-ghost"
                       onClick={() => updateStatus(project.id, "ARCHIVED")}
+                      aria-label={`Archive ${project.title}`}
                     >
                       Archive
                     </button>
@@ -327,6 +361,7 @@ export function ProjectsManager() {
                       type="button"
                       className="admin-button admin-button-danger"
                       onClick={() => onDelete(project.id)}
+                      aria-label={`Delete ${project.title}`}
                     >
                       Delete
                     </button>
@@ -336,6 +371,10 @@ export function ProjectsManager() {
             </tbody>
           </table>
         </div>
+      ) : null}
+
+      {!isLoading && projects.length === 0 ? (
+        <p className="admin-empty-state">No projects yet. Create your first one above.</p>
       ) : null}
     </section>
   );

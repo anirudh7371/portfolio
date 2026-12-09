@@ -1,6 +1,8 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
+import { useAutoCloseMessage } from "@/lib/hooks/useAutoCloseMessage";
+import { LoadingSkeleton } from "@/components/loading-skeleton";
 
 type Profile = {
   headline: string;
@@ -41,9 +43,14 @@ export function ProfileManager() {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
+  // Auto-dismiss messages
+  useAutoCloseMessage(error, () => setError(null), 5000);
+  useAutoCloseMessage(success, () => setSuccess(null), 5000);
+
   useEffect(() => {
     async function load() {
       setIsLoading(true);
+      setError(null);
       const response = await fetch("/api/admin/profile");
 
       if (!response.ok) {
@@ -85,7 +92,7 @@ export function ProfileManager() {
   }
 
   if (isLoading) {
-    return <p>Loading profile...</p>;
+    return <LoadingSkeleton variant="input" count={5} />;
   }
 
   return (
@@ -97,9 +104,11 @@ export function ProfileManager() {
           Headline
           <input
             value={form.headline}
-            onChange={(event) =>
-              setForm((prev) => ({ ...prev, headline: event.target.value }))
-            }
+            onChange={(event) => {
+              setError(null);
+              setForm((prev) => ({ ...prev, headline: event.target.value }));
+            }}
+            aria-label="Profile Headline"
             required
           />
         </label>
@@ -108,9 +117,11 @@ export function ProfileManager() {
           Subtitle
           <input
             value={form.subtitle}
-            onChange={(event) =>
-              setForm((prev) => ({ ...prev, subtitle: event.target.value }))
-            }
+            onChange={(event) => {
+              setError(null);
+              setForm((prev) => ({ ...prev, subtitle: event.target.value }));
+            }}
+            aria-label="Profile Subtitle"
             required
           />
         </label>
@@ -119,9 +130,11 @@ export function ProfileManager() {
           Hero Description
           <textarea
             value={form.heroDescription}
-            onChange={(event) =>
-              setForm((prev) => ({ ...prev, heroDescription: event.target.value }))
-            }
+            onChange={(event) => {
+              setError(null);
+              setForm((prev) => ({ ...prev, heroDescription: event.target.value }));
+            }}
+            aria-label="Hero Description"
             rows={4}
             required
           />
@@ -131,9 +144,11 @@ export function ProfileManager() {
           About Summary
           <textarea
             value={form.aboutSummary}
-            onChange={(event) =>
-              setForm((prev) => ({ ...prev, aboutSummary: event.target.value }))
-            }
+            onChange={(event) => {
+              setError(null);
+              setForm((prev) => ({ ...prev, aboutSummary: event.target.value }));
+            }}
+            aria-label="About Summary"
             rows={3}
             required
           />
@@ -143,9 +158,11 @@ export function ProfileManager() {
           About Details
           <textarea
             value={form.aboutDetails}
-            onChange={(event) =>
-              setForm((prev) => ({ ...prev, aboutDetails: event.target.value }))
-            }
+            onChange={(event) => {
+              setError(null);
+              setForm((prev) => ({ ...prev, aboutDetails: event.target.value }));
+            }}
+            aria-label="About Details"
             rows={4}
             required
           />
@@ -155,9 +172,11 @@ export function ProfileManager() {
           Location
           <input
             value={form.location}
-            onChange={(event) =>
-              setForm((prev) => ({ ...prev, location: event.target.value }))
-            }
+            onChange={(event) => {
+              setError(null);
+              setForm((prev) => ({ ...prev, location: event.target.value }));
+            }}
+            aria-label="Location"
             required
           />
         </label>
@@ -167,9 +186,11 @@ export function ProfileManager() {
           <input
             type="email"
             value={form.email}
-            onChange={(event) =>
-              setForm((prev) => ({ ...prev, email: event.target.value }))
-            }
+            onChange={(event) => {
+              setError(null);
+              setForm((prev) => ({ ...prev, email: event.target.value }));
+            }}
+            aria-label="Contact Email"
             required
           />
         </label>
@@ -178,9 +199,11 @@ export function ProfileManager() {
           Phone
           <input
             value={form.phone}
-            onChange={(event) =>
-              setForm((prev) => ({ ...prev, phone: event.target.value }))
-            }
+            onChange={(event) => {
+              setError(null);
+              setForm((prev) => ({ ...prev, phone: event.target.value }));
+            }}
+            aria-label="Phone Number"
             required
           />
         </label>
@@ -189,9 +212,11 @@ export function ProfileManager() {
           Resume URL
           <input
             value={form.resumeUrl}
-            onChange={(event) =>
-              setForm((prev) => ({ ...prev, resumeUrl: event.target.value }))
-            }
+            onChange={(event) => {
+              setError(null);
+              setForm((prev) => ({ ...prev, resumeUrl: event.target.value }));
+            }}
+            aria-label="Resume URL"
             required
           />
         </label>
@@ -200,9 +225,11 @@ export function ProfileManager() {
           Primary CTA Label
           <input
             value={form.ctaPrimaryLabel}
-            onChange={(event) =>
-              setForm((prev) => ({ ...prev, ctaPrimaryLabel: event.target.value }))
-            }
+            onChange={(event) => {
+              setError(null);
+              setForm((prev) => ({ ...prev, ctaPrimaryLabel: event.target.value }));
+            }}
+            aria-label="Primary Call-to-Action Button Label"
             required
           />
         </label>
@@ -211,9 +238,11 @@ export function ProfileManager() {
           Primary CTA Link
           <input
             value={form.ctaPrimaryHref}
-            onChange={(event) =>
-              setForm((prev) => ({ ...prev, ctaPrimaryHref: event.target.value }))
-            }
+            onChange={(event) => {
+              setError(null);
+              setForm((prev) => ({ ...prev, ctaPrimaryHref: event.target.value }));
+            }}
+            aria-label="Primary Call-to-Action Link"
             required
           />
         </label>
@@ -222,9 +251,11 @@ export function ProfileManager() {
           Secondary CTA Label
           <input
             value={form.ctaSecondaryLabel}
-            onChange={(event) =>
-              setForm((prev) => ({ ...prev, ctaSecondaryLabel: event.target.value }))
-            }
+            onChange={(event) => {
+              setError(null);
+              setForm((prev) => ({ ...prev, ctaSecondaryLabel: event.target.value }));
+            }}
+            aria-label="Secondary Call-to-Action Button Label"
             required
           />
         </label>
@@ -233,20 +264,35 @@ export function ProfileManager() {
           Secondary CTA Link
           <input
             value={form.ctaSecondaryHref}
-            onChange={(event) =>
-              setForm((prev) => ({ ...prev, ctaSecondaryHref: event.target.value }))
-            }
+            onChange={(event) => {
+              setError(null);
+              setForm((prev) => ({ ...prev, ctaSecondaryHref: event.target.value }));
+            }}
+            aria-label="Secondary Call-to-Action Link"
             required
           />
         </label>
 
-        <button className="admin-button" type="submit" disabled={isSaving}>
+        <button 
+          className="admin-button" 
+          type="submit" 
+          disabled={isSaving}
+          aria-label={isSaving ? "Saving profile..." : "Save profile changes"}
+        >
           {isSaving ? "Saving..." : "Save Profile"}
         </button>
       </form>
 
-      {error ? <p className="admin-error">{error}</p> : null}
-      {success ? <p className="admin-success">{success}</p> : null}
+      {error ? (
+        <p className="admin-error" role="alert" id="profile-error">
+          {error}
+        </p>
+      ) : null}
+      {success ? (
+        <p className="admin-success" role="status">
+          {success}
+        </p>
+      ) : null}
     </section>
   );
 }

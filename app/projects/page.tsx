@@ -1,222 +1,66 @@
 "use client";
 
-import { useState } from "react";
-import Link from "next/link";
-import type { LucideIcon } from "lucide-react";
-import { ArrowRight, Bot, ChartLine, Shield } from "lucide-react";
-import { PublicSiteShell } from "@/components/public/site-shell";
+import "../site.css";
+import { SiteShell } from "@/components/site/site-shell";
+import { FOLDER_TINTS, FolderCard, projectHref } from "@/components/site/folder-card";
+import { ArrowRight } from "@/components/site/icons";
+import { useLanguage } from "@/components/site/language-provider";
+import { caseStudyProjects } from "@/data/portfolio-content";
 
-const categories = [
-  "All Projects",
-  "AI/ML",
-  "Full Stack",
-  "Automation",
-  "Data Engineering",
-];
-
-const leadProjects = [
-  {
-    title: "AI Interviewer (Software Interview Assistant)",
-    tag: "AI/ML",
-    summary:
-      "Built an AI interviewer that generates and evaluates technical and behavioral questions from Excel inputs using LangChain, LLMs, and RAG, reducing manual screening effort by 60%.",
-    links: ["Impact Overview", "Architecture Walkthrough"],
-    tech: ["LangChain", "LLMs", "RAG", "Docker", "Cloud Run", "CloudSQL"],
-  },
-  {
-    title: "FinWise (AI Personal Finance Assistant)",
-    tag: "Full Stack",
-    summary:
-      "Developed an AI-driven finance platform using Next.js, Python, and PostgreSQL with OCR receipt capture and budgeting insights for 500+ users.",
-    links: ["GitHub", "Outcome Summary"],
-    tech: ["Next.js", "Python", "PostgreSQL", "OCR", "LangChain", "Gemini API"],
-  },
-];
-
-type CompactProject = {
-  title: string;
-  tag: string;
-  summary: string;
-  points: string[];
-  Icon: LucideIcon;
-};
-
-const compactProjects: CompactProject[] = [
-  {
-    title: "Legal Document Demystifier",
-    tag: "AI/ML",
-    summary:
-      "Built an AI system to simplify legal documents using FastAPI, RAG, and Google Gemini, generating structured summaries with 92% accuracy.",
-    points: ["92% summary accuracy", "Secure Dockerized backend", "Real-time document Q&A"],
-    Icon: Bot,
-  },
-  {
-    title: "Automatic Parking System using Reinforcement Learning",
-    tag: "Automation",
-    summary:
-      "Simulation project in Unity with C# using reinforcement learning to automate parking behavior across dynamic scenarios.",
-    points: ["Reinforcement learning policy", "Unity simulation workflows", "Autonomous decision loop"],
-    Icon: ChartLine,
-  },
-];
+const SHOWN = caseStudyProjects.filter((project) => project.shots?.length);
+const INDEXED = caseStudyProjects.filter((project) => !project.shots?.length);
 
 export default function ProjectsPage() {
-  const [selectedCategory, setSelectedCategory] = useState("All Projects");
-
-  const filteredLead = leadProjects.filter(
-    (project) => selectedCategory === "All Projects" || project.tag === selectedCategory,
-  );
-
-  const filteredCompact = compactProjects.filter(
-    (project) => selectedCategory === "All Projects" || project.tag === selectedCategory,
-  );
+  const { t } = useLanguage();
 
   return (
-    <PublicSiteShell activePath="/projects">
-      <section className="section-wrap section-space page-hero pjv2-hero">
-        <p className="eyebrow">Selected Works</p>
-        <h1 className="display-title pjv2-title">
-          Selected Works
-          <span>.</span>
-        </h1>
-        <p className="section-lead">
-          A curation of AI and software projects focused on measurable business impact,
-          scalable deployment, and production-ready execution.
-        </p>
-      </section>
+    <SiteShell active="/projects">
+      <div className="s-wrap">
+        <header className="s-page-head">
+          <span className="s-eyebrow">{t("projects.eyebrow")}</span>
+          <h1>{t("projects.title")}</h1>
+          <p className="s-page-sub">{t("projects.subtitle")}</p>
+        </header>
 
-      <section className="section-wrap section-space pjv2-shell">
-        <div className="pjv2-filters" role="tablist" aria-label="Project categories">
-          {categories.map((item) => (
-            <button
-              key={item}
-              className={selectedCategory === item ? "pjv2-filter-active" : "pjv2-filter"}
-              type="button"
-              role="tab"
-              aria-selected={selectedCategory === item}
-              onClick={() => setSelectedCategory(item)}
-            >
-              {item}
-            </button>
+        <div className="s-work-grid">
+          {SHOWN.map((project, i) => (
+            <FolderCard key={project.id} project={project} tint={FOLDER_TINTS[i % FOLDER_TINTS.length]} />
           ))}
         </div>
 
-        <div className="pjv2-grid">
-          {filteredLead.length > 0 && (
-            <>
-              <article className="pjv2-card pjv2-card-main">
-                <div className="pjv2-visual pjv2-visual-neural" aria-hidden="true" />
-
-                <div className="pjv2-card-body">
-                  <div className="pjv2-chip-row">
-                    <span className="pjv2-tag">{filteredLead[0]?.tag}</span>
-                    <span className="pjv2-stable">
-                      <span aria-hidden="true" /> Stable Release
-                    </span>
-                  </div>
-
-                  <h2>{filteredLead[0]?.title}</h2>
-                  <p>{filteredLead[0]?.summary}</p>
-
-                  <div className="pjv2-tech-row">
-                    {filteredLead[0]?.tech.map((tech) => (
-                      <span key={tech}>{tech}</span>
-                    ))}
-                  </div>
-
-                  <div className="pjv2-link-row">
-                    {filteredLead[0]?.links.map((link) => (
-                      <a key={link} href="/contact#inquiry">
-                        {link}
-                        <ArrowRight size={16} strokeWidth={2.2} />
-                      </a>
-                    ))}
-                  </div>
+        <section className="s-more-work">
+          <h2 className="s-eyebrow">{t("projects.more")}</h2>
+          {INDEXED.map((project, i) => {
+            const href = projectHref(project);
+            return (
+              <article className="svc-row svc-row--simple" key={project.id}>
+                <span className="svc-num">{String(i + 1).padStart(2, "0")}</span>
+                <div className="svc-col-main">
+                  <h3 className="svc-title">{project.title}</h3>
+                  <div className="svc-sub">{t(`project.${project.id}.subtitle`)}</div>
                 </div>
+                <div className="svc-col-side">
+                  <p className="svc-desc">
+                    {project.year} · {t(`project.${project.id}.metrics`)}
+                  </p>
+                  <p className="svc-stack-line">{project.tech.join(" · ")}</p>
+                </div>
+                {href ? (
+                  <a
+                    href={href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="svc-go"
+                    aria-label={`${t("projects.open")}: ${project.title}`}
+                  >
+                    <ArrowRight />
+                  </a>
+                ) : null}
               </article>
-
-              {filteredLead.length > 1 && (
-                <article className="pjv2-card pjv2-card-side">
-                  <div className="pjv2-visual pjv2-visual-auto" aria-hidden="true" />
-
-                  <div className="pjv2-card-body">
-                    <span className="pjv2-tag">{filteredLead[1]?.tag}</span>
-                    <h3>{filteredLead[1]?.title}</h3>
-                    <p>{filteredLead[1]?.summary}</p>
-
-                    <div className="pjv2-tech-row">
-                      {filteredLead[1]?.tech.map((tech) => (
-                        <span key={tech}>{tech}</span>
-                      ))}
-                    </div>
-
-                    <a
-                      href="https://github.com/anirudh7371/FinWise-AI-Powered-Personal-Finance-Assistant-Tip-Generator"
-                      className="pjv2-inline-link"
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      View GitHub
-                      <ArrowRight size={15} strokeWidth={2.2} />
-                    </a>
-                  </div>
-                </article>
-              )}
-            </>
-          )}
-
-          {filteredCompact.map((project, index) => (
-            <article key={project.title} className="pjv2-card pjv2-card-wide">
-              <div>
-                <span className="pjv2-tag">{project.tag}</span>
-                <h3>{project.title}</h3>
-                <p>{project.summary}</p>
-
-                <div className="pjv2-check-grid">
-                  {project.points.map((point) => (
-                    <p key={point}>
-                      <Shield size={15} strokeWidth={2.1} />
-                      {point}
-                    </p>
-                  ))}
-                </div>
-
-                <div className="pjv2-link-row">
-                  {(index === 0 ? ["Case Study", "Live Preview"] : ["Case Study", "GitHub"]).map(
-                    (link) => (
-                      <a key={link} href="/contact#inquiry">
-                        {link}
-                      </a>
-                    ),
-                  )}
-                </div>
-              </div>
-
-              <div
-                className={`pjv2-side-art ${index === 0 ? "pjv2-side-art-fin" : "pjv2-side-art-lex"}`}
-                aria-hidden="true"
-              >
-                <project.Icon size={44} strokeWidth={1.8} />
-              </div>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      <section className="section-wrap section-space pjv2-callout">
-        <div>
-          <h2 className="section-title">Additional Repository Highlights</h2>
-          <p className="section-lead">
-            Also worked on Paper-Reviewer, Customer-DataManagement, and LegalMind AI,
-            with focused repository tracks for AI-assisted review, backend data
-            operations, and legal-domain intelligence.
-          </p>
-        </div>
-
-        <Link href="/contact" className="btn btn-primary pjv2-callout-btn">
-          Request Full Project Deck
-        </Link>
-      </section>
-    </PublicSiteShell>
+            );
+          })}
+        </section>
+      </div>
+    </SiteShell>
   );
 }

@@ -1,6 +1,9 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent } from "react";
+import { useAdminForm } from "@/lib/hooks/useAdminForm";
+import { useAutoCloseMessage } from "@/lib/hooks/useAutoCloseMessage";
+import { LoadingSkeleton } from "@/components/loading-skeleton";
 
 type Experience = {
   id: string;
@@ -33,31 +36,14 @@ const initialForm: ExperienceForm = {
 };
 
 export function ExperienceManager() {
-  const [items, setItems] = useState<Experience[]>([]);
-  const [form, setForm] = useState<ExperienceForm>(initialForm);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const { items, form, setForm, isLoading, error, setError, reload } =
+    useAdminForm<Experience, ExperienceForm>({
+      endpoint: "/api/admin/experience",
+      initialForm,
+    });
 
-  async function load() {
-    setIsLoading(true);
-    const response = await fetch("/api/admin/experience");
-
-    if (!response.ok) {
-      setError("Failed to load experience entries.");
-      setIsLoading(false);
-      return;
-    }
-
-    const json = await response.json();
-    setItems(json.data ?? []);
-    setIsLoading(false);
-  }
-
-  useEffect(() => {
-    // Initial data bootstrap for admin table.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    void load();
-  }, []);
+  // Auto-dismiss error messages
+  useAutoCloseMessage(error, () => setError(null), 5000);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -88,10 +74,11 @@ export function ExperienceManager() {
     }
 
     setForm(initialForm);
-    await load();
+    await reload();
   }
 
   async function onDelete(id: string) {
+    setError(null);
     const response = await fetch(`/api/admin/experience/${id}`, {
       method: "DELETE",
     });
@@ -101,7 +88,7 @@ export function ExperienceManager() {
       return;
     }
 
-    await load();
+    await reload();
   }
 
   return (
@@ -113,9 +100,11 @@ export function ExperienceManager() {
           Role / Title
           <input
             value={form.title}
-            onChange={(event) =>
-              setForm((prev) => ({ ...prev, title: event.target.value }))
-            }
+            onChange={(event) => {
+              setError(null);
+              setForm((prev) => ({ ...prev, title: event.target.value }));
+            }}
+            aria-label="Role or Title"
             required
           />
         </label>
@@ -124,9 +113,11 @@ export function ExperienceManager() {
           Organization
           <input
             value={form.organization}
-            onChange={(event) =>
-              setForm((prev) => ({ ...prev, organization: event.target.value }))
-            }
+            onChange={(event) => {
+              setError(null);
+              setForm((prev) => ({ ...prev, organization: event.target.value }));
+            }}
+            aria-label="Organization Name"
             required
           />
         </label>
@@ -136,9 +127,11 @@ export function ExperienceManager() {
           <input
             type="date"
             value={form.startDate}
-            onChange={(event) =>
-              setForm((prev) => ({ ...prev, startDate: event.target.value }))
-            }
+            onChange={(event) => {
+              setError(null);
+              setForm((prev) => ({ ...prev, startDate: event.target.value }));
+            }}
+            aria-label="Start Date"
             required
           />
         </label>
@@ -148,9 +141,11 @@ export function ExperienceManager() {
           <input
             type="date"
             value={form.endDate}
-            onChange={(event) =>
-              setForm((prev) => ({ ...prev, endDate: event.target.value }))
-            }
+            onChange={(event) => {
+              setError(null);
+              setForm((prev) => ({ ...prev, endDate: event.target.value }));
+            }}
+            aria-label="End Date"
           />
         </label>
 
@@ -160,12 +155,14 @@ export function ExperienceManager() {
             type="number"
             min={0}
             value={form.displayOrder}
-            onChange={(event) =>
+            onChange={(event) => {
+              setError(null);
               setForm((prev) => ({
                 ...prev,
                 displayOrder: Number(event.target.value) || 0,
-              }))
-            }
+              }));
+            }}
+            aria-label="Display Order"
           />
         </label>
 
@@ -174,9 +171,11 @@ export function ExperienceManager() {
           <textarea
             rows={3}
             value={form.summary}
-            onChange={(event) =>
-              setForm((prev) => ({ ...prev, summary: event.target.value }))
-            }
+            onChange={(event) => {
+              setError(null);
+              setForm((prev) => ({ ...prev, summary: event.target.value }));
+            }}
+            aria-label="Experience Summary"
             required
           />
         </label>
@@ -186,23 +185,29 @@ export function ExperienceManager() {
           <textarea
             rows={4}
             value={form.achievements}
-            onChange={(event) =>
-              setForm((prev) => ({ ...prev, achievements: event.target.value }))
-            }
+            onChange={(event) => {
+              setError(null);
+              setForm((prev) => ({ ...prev, achievements: event.target.value }));
+            }}
+            aria-label="Experience Highlights"
             required
           />
         </label>
 
-        <button type="submit" className="admin-button">
+        <button type="submit" className="admin-button" aria-label="Add new experience entry">
           Add Experience
         </button>
       </form>
 
-      {error ? <p className="admin-error">{error}</p> : null}
+      {error ? (
+        <p className="admin-error" role="alert" id="experience-error">
+          {error}
+        </p>
+      ) : null}
 
-      {isLoading ? <p>Loading experience...</p> : null}
+      {isLoading ? <LoadingSkeleton variant="row" count={3} /> : null}
 
-      {!isLoading ? (
+      {!isLoading && items.length > 0 ? (
         <div className="admin-table-wrap">
           <table className="admin-table">
             <thead>
@@ -228,6 +233,7 @@ export function ExperienceManager() {
                       type="button"
                       className="admin-button admin-button-danger"
                       onClick={() => onDelete(item.id)}
+                      aria-label={`Delete ${item.title} at ${item.organization}`}
                     >
                       Delete
                     </button>
@@ -237,6 +243,10 @@ export function ExperienceManager() {
             </tbody>
           </table>
         </div>
+      ) : null}
+
+      {!isLoading && items.length === 0 ? (
+        <p className="admin-empty-state">No experience entries yet. Create your first one above.</p>
       ) : null}
     </section>
   );
