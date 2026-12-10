@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { Analytics } from "@vercel/analytics/next";
 import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
 import { LanguageProvider } from "@/components/site/language-provider";
@@ -38,6 +39,7 @@ export default function RootLayout({
           <style>{`.spl-screen{display:none}.fc-card .fc-peek{translate:none;scale:none;opacity:1}`}</style>
         </noscript>
         <LanguageProvider>{children}</LanguageProvider>
+        <Analytics />
       </body>
     </html>
   );
