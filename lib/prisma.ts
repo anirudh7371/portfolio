@@ -8,7 +8,10 @@ const globalForPrisma = globalThis as unknown as {
 };
 
 function createPrismaClient() {
-  const connectionString = process.env.DATABASE_URL;
+  const connectionString =
+    process.env.DATABASE_URL ||
+    process.env.STORAGE_POSTGRES_PRISMA_URL ||
+    process.env.STORAGE_POSTGRES_URL;
 
   if (!connectionString) {
     throw new Error("DATABASE_URL is required to initialize Prisma");
