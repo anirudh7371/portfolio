@@ -269,13 +269,22 @@
   border-radius: 999px;
   object-fit: cover;
   object-position: center 20%;
-  transform: scale(1.52);
+  transform: scale(1.22);
+  transform-origin: center 32%;
   transition: transform 0.6s var(--s-ease);
+}
+
+.gnav-avatar-frame {
+  width: 52px;
+  height: 52px;
+  flex: none;
+  border-radius: 999px;
+  overflow: hidden;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .gnav-logo:hover .gnav-avatar {
-    transform: scale(1.62);
+    transform: scale(1.32);
   }
 }
 

@@ -146,7 +146,9 @@ export function SiteNav({ active = "/" }: { active?: string }) {
       {/* Mobile full-screen menu */}
       <div className="gnav-mobile-menu" data-open={menuOpen} role="dialog" aria-modal="true" aria-label="Menu">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <NavAvatar />
+          <div className="gnav-avatar-frame">
+            <NavAvatar />
+          </div>
           <button
             type="button"
             className="gnav-menu-btn"
