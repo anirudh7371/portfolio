@@ -1,6 +1,7 @@
 import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { Pool } from "pg";
+import { createPgClientConfig } from "@/lib/postgres-config";
 
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;
@@ -17,11 +18,7 @@ function createPrismaClient() {
     throw new Error("DATABASE_URL is required to initialize Prisma");
   }
 
-  const pool =
-    globalForPrisma.prismaPool ??
-    new Pool({
-      connectionString,
-    });
+  const pool = globalForPrisma.prismaPool ?? new Pool(createPgClientConfig(connectionString));
 
   if (process.env.NODE_ENV !== "production") {
     globalForPrisma.prismaPool = pool;
